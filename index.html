@@ -56,11 +56,11 @@ main{max-width:720px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-dire
 <section class="card hero" id="intro">
   <p class="eyebrow">MD 실무교육 · 활동</p>
   <h1>오늘은 여러분이 심의위원입니다</h1>
-  <p>실제로 심의에 올라온 방송 5건을 읽고 직접 의결해 보세요. 의결을 마치면 방송미디어통신심의위원회의 실제 결과와 비교해 드립니다.</p>
+  <p>실제로 심의에 올라온 방송 5건을 읽고 직접 의결해 보세요. 실제 의결 결과는 모두 의결한 뒤 강의 화면에서 함께 확인합니다.</p>
   <ol class="how">
     <li><div><b>사실관계를 읽습니다</b><br><span class="small">방송에서 한 말과 실제 상품 정보를 나란히 봅니다.</span></div></li>
     <li><div><b>조항, 제재 수위, 고려 요소를 고릅니다</b><br><span class="small">정답을 맞히는 것보다 왜 그렇게 봤는지가 중요합니다.</span></div></li>
-    <li><div><b>실제 의결과 비교합니다</b><br><span class="small">위원회가 무엇을 무겁게, 무엇을 가볍게 봤는지 확인합니다.</span></div></li>
+    <li><div><b>의결하고 다음 사건으로 넘어갑니다</b><br><span class="small">실제 의결과 위원회의 판단은 강의 화면에서 함께 봅니다.</span></div></li>
   </ol>
   <p style="margin-top:16px"><b>제재 수위는 7단계입니다</b></p>
   <div class="ladder-demo">
@@ -154,7 +154,7 @@ const doneCount=()=>S.ans.filter(a=>a.done).length;
 function dots(){
   const d=document.getElementById('dots');
   d.innerHTML=CASES.map((c,i)=>`<button type="button" class="dot ${S.ans[i].done?'done':''} ${S.view==='case'&&S.i===i?'cur':''}" data-go="${i}" aria-label="${i+1}번 사건">${i+1}</button>`).join('')
-   +`<button type="button" class="dot ${S.view==='sum'?'cur':''}" data-go="sum" aria-label="종합 결과" style="width:auto;padding:0 8px">종합</button>`;
+   +`<button type="button" class="dot ${S.view==='sum'?'cur':''}" data-go="sum" aria-label="내 의결 모아 보기" style="width:auto;padding:0 8px">내 의결</button>`;
 }
 function go(v,i){S.view=v;if(i!=null)S.i=i;save();render();window.scrollTo(0,0)}
 
@@ -174,24 +174,16 @@ function caseView(){
      <div class="grp"><span>법정제재</span><div>${lvBtn(3,a)}${lvBtn(4,a)}${lvBtn(5,a)}${lvBtn(6,a)}</div></div></div></div>
     <div class="q"><h3>③ 무엇을 고려했습니까</h3><p class="small">판단에 영향을 준 사정을 모두 고릅니다.</p><div class="chips">`
      +Object.keys(FAC).map(k=>`<button type="button" class="chip" data-fac="${k}" aria-pressed="${a.fac.includes(k)}">${FAC[k]}</button>`).join('')+`</div></div>
-    <p style="margin-top:22px"><button type="button" class="btn" id="decide" ${a.lv==null?'disabled':''}>의결하고 실제 결과 보기</button></p>
+    <p style="margin-top:22px"><button type="button" class="btn" id="decide" ${a.lv==null?'disabled':''}>${S.i<CASES.length-1?'다음 심의 의결하기':'의결 마치기'}</button></p>
     <p class="small" id="hint" style="margin-top:8px">${a.lv==null?'제재 수위를 골라야 의결할 수 있습니다.':''}</p></section>`;
   }else{
-    const d=a.lv-c.lv, gap=d===0?'실제 의결과 같은 수위입니다.':d>0?`실제보다 ${d}단계 엄격하게 판단했습니다.`:`실제보다 ${-d}단계 관대하게 판단했습니다.`;
-    const hitA=c.arts.filter(k=>a.arts.includes(k)),hitF=c.fac.filter(k=>a.fac.includes(k));
-    h+=`</section><section class="verdict" aria-live="polite"><p class="eyebrow">실제 의결</p><p class="big">${LV[c.lv].k}</p>
-    <div class="cmp"><div><span>내 의결</span><b>${LV[a.lv].k}</b></div><div><span>위원회 의결</span><b>${LV[c.lv].k}</b></div></div>
-    <div class="scale">${LV.map((l,i)=>`<i class="${i===a.lv?'me':''} ${i===c.lv?'real':''}">${l.k.replace('관계자 ','')}</i>`).join('')}</div>
-    <p class="gap">${gap}</p>${ENDPOINT?'<p class="small" id="sendNote" style="color:#C5D2E3;margin-top:6px">'+(a.sent?'의결 내용이 집계에 반영됐습니다.':'집계에 전송하는 중입니다.')+'</p>':''}</section>
-    <section class="card"><h3>적용된 조항</h3><p class="small" style="margin-bottom:8px">파란색은 내가 고른 것과 일치한 조항입니다.</p>
-    ${c.arts.map(k=>`<span class="tag ${a.arts.includes(k)?'hit':''}">${ART[k][0]} ${ART[k][1]}</span>`).join('')}
-    ${a.arts.filter(k=>!c.arts.includes(k)).map(k=>`<span class="tag miss">내 선택: ${ART[k][0]}</span>`).join('')}
-    <h3 style="margin-top:16px">위원회는 이렇게 봤습니다</h3><p style="margin-top:4px">${c.why}</p>
-    <h3 style="margin-top:16px">의결 사유에서 확인되는 사정</h3><p class="small" style="margin-bottom:8px">${c.fac.length}개 가운데 ${hitF.length}개를 함께 고려했습니다.</p>
-    ${c.fac.map(k=>`<span class="tag ${a.fac.includes(k)?'hit':''}">${FAC[k]}</span>`).join('')}
-    <div class="tip"><h3>MD 체크포인트</h3><ul class="list">${li(c.tips)}</ul></div></section>
-    <div class="row2"><button type="button" class="btn ghost" id="redo">다시 심의</button>
-    <button type="button" class="btn" id="next">${S.i<CASES.length-1?'다음 사건':'종합 결과 보기'}</button></div>`;
+    h+=`</section><section class="card"><p class="eyebrow">의결 완료</p><h3 style="margin-top:4px">내 의결: ${LV[a.lv].k}</h3>
+    <p class="small" style="margin-top:6px">고른 조항: ${a.arts.length?a.arts.map(k=>ART[k][0]).join(', '):'없음'}</p>
+    <p class="small">고려 요소: ${a.fac.length?a.fac.map(k=>FAC[k]).join(' / '):'없음'}</p>
+    ${ENDPOINT?'<p class="small" id="sendNote" style="margin-top:6px">'+(a.sent?'의결 내용이 집계에 반영됐습니다.':'집계에 전송하는 중입니다.')+'</p>':''}
+    <p class="small" style="margin-top:6px">실제 의결은 강의 화면에서 함께 확인합니다.</p></section>
+    <div class="row2"><button type="button" class="btn ghost" id="redo">다시 의결</button>
+    <button type="button" class="btn" id="next">${S.i<CASES.length-1?'다음 사건':'내 의결 모아 보기'}</button></div>`;
   }
   return h;
 }
@@ -199,22 +191,13 @@ const lvBtn=(i,a)=>`<button type="button" class="lv ${LV[i].c}" data-lv="${i}" a
 
 function sumView(){
   const n=doneCount();
-  if(!n)return `<section class="card"><h2>아직 의결한 사건이 없습니다</h2><p style="margin:8px 0 16px">사건을 하나 이상 의결하면 종합 결과가 나옵니다.</p><button type="button" class="btn" data-go="0">1번 사건으로 가기</button></section>`;
-  let same=0,hard=0,soft=0;
-  const rows=CASES.map((c,i)=>{const a=S.ans[i];if(!a.done)return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td colspan="3" class="small">미의결</td></tr>`;
-    const d=a.lv-c.lv;d===0?same++:d>0?hard++:soft++;
-    return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td class="n">${LV[a.lv].k}</td><td class="n"><b>${LV[c.lv].k}</b></td><td class="n">${d===0?'일치':d>0?'엄격 +'+d:'관대 '+d}</td></tr>`}).join('');
-  const lean=hard>soft?'위원회보다 엄격하게 보는 편입니다. 사전심의에서는 안전한 방향이지만, 참작 사정이 어떻게 수위를 낮추는지도 살펴보세요.':soft>hard?'위원회보다 관대하게 보는 편입니다. 반복 강조, 알아보기 어려운 고지, 늦은 후속조치가 수위를 올린다는 점을 다시 확인해 보세요.':'위원회와 비슷한 눈높이입니다. 수위가 갈린 사건이 있다면 어떤 사정이 달랐는지 확인해 보세요.';
-  return `<section class="card"><p class="eyebrow">종합 결과</p><h2>내 의결 ${n}건, 실제와 비교하면</h2>
-  <div class="stat3"><div><b>${hard}</b><span>더 엄격</span></div><div><b>${same}</b><span>일치</span></div><div><b>${soft}</b><span>더 관대</span></div></div>
-  <p>${lean}</p><div class="tw" style="margin-top:14px"><table id="sumTable"><thead><tr><th>#</th><th>사건</th><th>내 의결</th><th>실제</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table></div></section>
-  <section class="card"><h3>다섯 사건이 알려 주는 것</h3><ul class="list">
-   <li><b>사실 한 줄보다 방송 전체의 인상.</b> 일부 화면의 정확한 고지는 반복된 멘트·소품·영상을 뒤집지 못합니다.</li>
-   <li><b>고지는 했느냐가 아니라 보였느냐.</b> 자막의 크기·위치·시간, 멘트의 빈도까지 봅니다.</li>
-   <li><b>보여 주는 것은 파는 것 그대로.</b> 시현, 전후 비교, 실연은 판매상품과 실제 사용조건에 맞춥니다.</li>
-   <li><b>방송이 끝나도 심의는 끝나지 않습니다.</b> 자체 점검, 정정, 환불 속도가 수위를 바꿉니다.</li>
-   <li><b>한계를 한 번 말했다고 끝나지 않습니다.</b> 시험의 대상과 조건을 넘어서는 효능 설명이 반복되면 오인으로 봅니다.</li></ul></section>
-  <section class="card"><h3><label for="memo">내가 다음 방송 준비에서 바꿀 한 가지</label></h3><p class="small" style="margin:2px 0 8px">옆 사람과 나눠 보세요.${ENDPOINT?' 보내기를 누르면 이름 없이 강의 화면에 공유됩니다.':' 이 기기에만 저장됩니다.'}</p>
+  if(!n)return `<section class="card"><h2>아직 의결한 사건이 없습니다</h2><p style="margin:8px 0 16px">사건을 하나 이상 의결하면 여기에 모입니다.</p><button type="button" class="btn" data-go="0">1번 사건으로 가기</button></section>`;
+  const rows=CASES.map((c,i)=>{const a=S.ans[i];
+    return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td class="n">${a.done?'<b>'+LV[a.lv].k+'</b>':'<span class="small">미의결</span>'}</td><td><button type="button" class="tag" data-go="${i}" style="cursor:pointer;background:none">${a.done?'다시 보기':'의결하기'}</button></td></tr>`}).join('');
+  return `<section class="card"><p class="eyebrow">내 의결</p><h2>${CASES.length}건 중 ${n}건 의결</h2>
+  <p style="margin-top:8px">${n<CASES.length?'남은 사건을 의결해 주세요.':'모두 의결했습니다. 실제 의결과 위원회의 판단은 강의 화면에서 함께 확인합니다.'}</p>
+  <div class="tw" style="margin-top:14px"><table id="sumTable"><thead><tr><th>#</th><th>사건</th><th>내 의결</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="card"><h3><label for="memo">내가 다음 방송 준비에서 바꿀 한 가지</label></h3><p class="small" style="margin:2px 0 8px">실제 의결을 확인한 뒤 적어 보세요.${ENDPOINT?' 보내기를 누르면 이름 없이 강의 화면에 공유됩니다.':' 이 기기에만 저장됩니다.'}</p>
    <textarea id="memo" maxlength="200" placeholder="예: 전후 비교 화면은 촬영 시점을 멘트로도 넣는다">${esc(S.memo)}</textarea>
    ${ENDPOINT?'<p style="margin-top:10px"><button type="button" class="btn" id="memoSend">익명으로 보내기</button></p><p class="small" id="memoNote" style="margin-top:6px"></p>':''}</section>
   <button type="button" class="btn ghost" id="reset">처음부터 다시 하기</button>`;
@@ -237,8 +220,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.fac){toggle(a.fac,t.dataset.fac);t.setAttribute('aria-pressed',a.fac.includes(t.dataset.fac));return save()}
   if(t.dataset.lv){a.lv=+t.dataset.lv;document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===a.lv));
     document.getElementById('decide').disabled=false;document.getElementById('hint').textContent='';return save()}
-  if(t.id==='decide'&&a.lv!=null){a.done=true;a.sent=false;save();render();
-    {const ci=S.i;send({action:'vote',case:ci+1,lv:a.lv,arts:a.arts,fac:a.fac}).then(ok=>{S.ans[ci].sent=ok;save();if(S.view==='case'&&S.i===ci)note(ok)})}document.querySelector('.verdict').scrollIntoView({block:'start'});window.scrollBy(0,-70);return}
+  if(t.id==='decide'&&a.lv!=null){a.done=true;a.sent=false;save();
+    const ci=S.i;send({action:'vote',case:ci+1,lv:a.lv,arts:a.arts,fac:a.fac}).then(ok=>{S.ans[ci].sent=ok;save();if(S.view==='case'&&S.i===ci)note(ok)});
+    return ci<CASES.length-1?go('case',ci+1):go('sum')}
   if(t.id==='redo'){a.done=false;return go('case',S.i)}
   if(t.id==='next')return S.i<CASES.length-1?go('case',S.i+1):go('sum');
   if(t.id==='memoSend'){const m=S.memo.trim(),nt=document.getElementById('memoNote');if(!m){nt.textContent='내용을 적어 주세요.';return}
@@ -246,7 +230,7 @@ document.addEventListener('click',e=>{
   if(t.id==='reset'){S={view:'intro',i:0,ans:CASES.map(()=>({arts:[],lv:null,fac:[],done:false})),memo:''};return go('intro')}
 });
 document.addEventListener('input',e=>{if(e.target.id==='memo'){S.memo=e.target.value;save()}});
-addEventListener('claude:export',e=>{try{e.detail.setRows('#sumTable',CASES.map((c,i)=>({'사건':c.title,'내 의결':S.ans[i].done?LV[S.ans[i].lv].k:'미의결','실제 의결':LV[c.lv].k})))}catch(_){}} );
+addEventListener('claude:export',e=>{try{e.detail.setRows('#sumTable',CASES.map((c,i)=>({'사건':c.title,'내 의결':S.ans[i].done?LV[S.ans[i].lv].k:'미의결',})))}catch(_){}} );
 
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
