@@ -26,10 +26,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <style>
 .top{background:var(--navy);color:var(--on);padding:14px 16px;position:sticky;top:0;z-index:5}
-.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .top b{font-size:15px;font-weight:700;flex:1}
-.dots{display:flex;gap:6px}
-.dot{width:26px;height:26px;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--on);font-size:12px;font-weight:600;padding:0}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:480px){.top{padding:10px 12px}.top b{flex:1 1 100%}}
+@media (max-width:340px),(max-height:500px){.top{position:static}}
+.dot{min-width:38px;height:38px;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--on);font-size:12px;font-weight:600;padding:0}
 .dot.done{background:rgba(255,255,255,.22)}.dot.cur{background:#1B66C9;border-color:#1B66C9}
 main{max-width:720px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
@@ -142,7 +144,7 @@ async function send(payload){
   }
   return false;
 }
-function note(ok){const el=document.getElementById('sendNote');if(el)el.textContent=ok?'의결 내용이 집계에 반영됐습니다.':'집계 전송에 실패했습니다. 화면의 결과는 그대로 볼 수 있습니다.'}
+function note(ok){const el=document.getElementById('sendNote');if(el)el.textContent=ok?'의결 내용이 집계에 반영됐습니다.':'집계 전송에 실패했습니다. 와이파이·데이터 연결을 확인한 뒤 「다시 의결」로 한 번 더 의결해 주세요.'}
 let S={view:'intro',i:0,ans:CASES.map(()=>({arts:[],lv:null,fac:[],done:false})),memo:''};
 if(ENDPOINT)document.getElementById('privacy').textContent='이름은 받지 않습니다. 고른 조항·제재 수위·고려 요소만 익명으로 모아 강의 화면에 전체 분포로 보여 줍니다.';
 const app=document.getElementById('app'),introHTML=document.getElementById('intro').outerHTML;
@@ -154,7 +156,7 @@ const doneCount=()=>S.ans.filter(a=>a.done).length;
 function dots(){
   const d=document.getElementById('dots');
   d.innerHTML=CASES.map((c,i)=>`<button type="button" class="dot ${S.ans[i].done?'done':''} ${S.view==='case'&&S.i===i?'cur':''}" data-go="${i}" aria-label="${i+1}번 사건">${i+1}</button>`).join('')
-   +`<button type="button" class="dot ${S.view==='sum'?'cur':''}" data-go="sum" aria-label="내 의결 모아 보기" style="width:auto;padding:0 8px">내 의결</button>`;
+   +`<button type="button" class="dot ${S.view==='sum'?'cur':''}" data-go="sum" aria-label="내 의결 모아 보기" style="width:auto;padding:0 10px">내 의결</button>`;
 }
 function go(v,i){S.view=v;if(i!=null)S.i=i;save();render();window.scrollTo(0,0)}
 
@@ -193,7 +195,7 @@ function sumView(){
   const n=doneCount();
   if(!n)return `<section class="card"><h2>아직 의결한 사건이 없습니다</h2><p style="margin:8px 0 16px">사건을 하나 이상 의결하면 여기에 모입니다.</p><button type="button" class="btn" data-go="0">1번 사건으로 가기</button></section>`;
   const rows=CASES.map((c,i)=>{const a=S.ans[i];
-    return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td class="n">${a.done?'<b>'+LV[a.lv].k+'</b>':'<span class="small">미의결</span>'}</td><td><button type="button" class="tag" data-go="${i}" style="cursor:pointer;background:none">${a.done?'다시 보기':'의결하기'}</button></td></tr>`}).join('');
+    return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td class="n">${a.done?'<b>'+LV[a.lv].k+'</b>':'<span class="small">미의결</span>'}</td><td><button type="button" class="tag" data-go="${i}" style="cursor:pointer;background:none;min-height:38px;padding:4px 12px;margin:0">${a.done?'다시 보기':'의결하기'}</button></td></tr>`}).join('');
   return `<section class="card"><p class="eyebrow">내 의결</p><h2>${CASES.length}건 중 ${n}건 의결</h2>
   <p style="margin-top:8px">${n<CASES.length?'남은 사건을 의결해 주세요.':'모두 의결했습니다. 실제 의결과 위원회의 판단은 강의 화면에서 함께 확인합니다.'}</p>
   <div class="tw" style="margin-top:14px"><table id="sumTable"><thead><tr><th>#</th><th>사건</th><th>내 의결</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
