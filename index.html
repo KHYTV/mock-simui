@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상품판매방송 모의심의</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="홈쇼핑 실무담당자(MD) 교육용 모의심의 활동 페이지. 교육생이 심의위원이 되어 실제 상품판매방송 심의 사건 5건의 사실관계를 읽고 적용 조항, 제재 수위, 고려 요소를 직접 고른 뒤 실제 의결 결과와 비교한다. 마지막에 내 판단과 실제 의결의 차이, 실무 체크포인트를 한 화면으로 정리해 준다. 휴대폰 화면에 맞춘 남색 계열의 단계형 퀴즈 형식이다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 설계: 휴대폰 한 손 조작. 한 화면에 사건 하나, 위에서 아래로 읽고 고르고 의결. 남색 머리띠는 발표 자료와 같은 계열. */
+:root{--navy:#0B2C5C;--blue:#1B66C9;--ice:#E8F1FB;--bg:#F3F7FC;--card:#FFFFFF;--ink:#1A1A1A;--mute:#5C6470;--line:#C5D2E3;
+--ok:#1F7A4D;--guide:#B26A00;--legal:#B3261E;--okbg:#E4F3EA;--guidebg:#FBF0DC;--legalbg:#FBE6E4;--on:#FFFFFF;
+--font:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--navy:#0A2247;--blue:#6FA8F5;--ice:#16304F;--bg:#0C1626;--card:#132238;--ink:#EEF3FA;--mute:#A3B1C6;--line:#2C4263;--ok:#6FCF9A;--guide:#F0B95A;--legal:#F28B82;--okbg:#143424;--guidebg:#3A2C10;--legalbg:#401D1B;--on:#FFFFFF}}
+:root[data-theme="dark"]{color-scheme:dark;--navy:#0A2247;--blue:#6FA8F5;--ice:#16304F;--bg:#0C1626;--card:#132238;--ink:#EEF3FA;--mute:#A3B1C6;--line:#2C4263;--ok:#6FCF9A;--guide:#F0B95A;--legal:#F28B82;--okbg:#143424;--guidebg:#3A2C10;--legalbg:#401D1B;--on:#FFFFFF}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:var(--on);padding:14px 16px;position:sticky;top:0;z-index:5}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top b{font-size:15px;font-weight:700;flex:1}
+.dots{display:flex;gap:6px}
+.dot{width:26px;height:26px;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--on);font-size:12px;font-weight:600;padding:0}
+.dot.done{background:rgba(255,255,255,.22)}.dot.cur{background:#1B66C9;border-color:#1B66C9}
+main{max-width:720px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--blue)}
+.btn{display:block;width:100%;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;padding:15px 16px}
+:root[data-theme="dark"] .btn{color:#0C1626}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#0C1626}}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--line)}
+.small{font-size:13px;color:var(--mute)}
+</style>
+<header class="top"><div class="top-in"><b>상품판매방송 모의심의</b><nav class="dots" id="dots" aria-label="사건 이동"></nav></div></header>
+
+<main id="app">
+<style>
+.hero h1{font-size:26px;font-weight:800;margin:6px 0 10px}
+.how{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
+.how li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.how li::before{content:counter(s);background:var(--ice);color:var(--blue);font-weight:800;border-radius:6px;height:34px;display:grid;place-items:center}
+.ladder-demo{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.guide{background:var(--guidebg);color:var(--guide)}.pill.legal{background:var(--legalbg);color:var(--legal)}
+</style>
+<section class="card hero" id="intro">
+  <p class="eyebrow">MD 실무교육 · 활동</p>
+  <h1>오늘은 여러분이 심의위원입니다</h1>
+  <p>실제로 심의에 올라온 방송 5건을 읽고 직접 의결해 보세요. 의결을 마치면 방송미디어통신심의위원회의 실제 결과와 비교해 드립니다.</p>
+  <ol class="how">
+    <li><div><b>사실관계를 읽습니다</b><br><span class="small">방송에서 한 말과 실제 상품 정보를 나란히 봅니다.</span></div></li>
+    <li><div><b>조항, 제재 수위, 고려 요소를 고릅니다</b><br><span class="small">정답을 맞히는 것보다 왜 그렇게 봤는지가 중요합니다.</span></div></li>
+    <li><div><b>실제 의결과 비교합니다</b><br><span class="small">위원회가 무엇을 무겁게, 무엇을 가볍게 봤는지 확인합니다.</span></div></li>
+  </ol>
+  <p style="margin-top:16px"><b>제재 수위는 7단계입니다</b></p>
+  <div class="ladder-demo">
+    <span class="pill ok">문제없음</span><span class="pill guide">의견제시</span><span class="pill guide">권고</span>
+    <span class="pill legal">주의</span><span class="pill legal">경고</span><span class="pill legal">관계자 징계</span><span class="pill legal">과징금</span>
+  </div>
+  <p class="small" style="margin-top:6px">의견제시·권고는 행정지도, 주의부터는 법정제재입니다.</p>
+  <p style="margin-top:18px"><button class="btn" id="startBtn" type="button">1번 사건부터 심의 시작</button></p>
+  <p class="small" style="margin-top:10px"><span id="privacy">응답은 이 기기에만 저장되며 다른 사람에게 전송되지 않습니다.</span> 조문 번호는 의결 당시 규정 기준입니다.</p>
+</section>
+</main>
+
+<style>
+.case h2{font-size:22px;font-weight:800;margin:4px 0 2px}
+.shot{margin:12px 0 0}.shot svg{display:block;width:100%;height:auto;border-radius:8px}.shot figcaption{margin-top:4px}
+.facts{display:grid;gap:10px;margin-top:14px}
+.fact{border-radius:8px;padding:12px 14px;background:var(--bg)}
+.fact h3{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.fact.real{background:var(--ice)}.fact.real h3{color:var(--blue)}
+.fact ul{margin:0;padding-left:18px}.fact li+li{margin-top:4px}
+.q{margin-top:22px}.q>h3{font-size:17px;font-weight:700}.q>p{margin:2px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;font-size:15px;text-align:left;line-height:1.35}
+.chip small{display:block;color:var(--mute);font-size:12.5px}
+.chip[aria-pressed="true"]{border-color:var(--blue);background:var(--ice);box-shadow:inset 0 0 0 1px var(--blue)}
+.levels{display:grid;gap:8px}
+.grp{display:grid;gap:6px}.grp>span{font-size:12px;font-weight:700;color:var(--mute)}
+.grp>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.lv{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 6px;font-weight:700;font-size:15px}
+.lv[aria-pressed="true"].ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.lv[aria-pressed="true"].guide{background:var(--guidebg);border-color:var(--guide);color:var(--guide)}
+.lv[aria-pressed="true"].legal{background:var(--legalbg);border-color:var(--legal);color:var(--legal)}
+.verdict{border-radius:10px;padding:18px;color:#fff;background:var(--navy)}
+.verdict .big{font-size:30px;font-weight:800;line-height:1.2;margin:4px 0}
+.verdict .eyebrow{color:#9DB4CE}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cmp>div{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 12px}
+.cmp span{display:block;font-size:12px;color:#C5D2E3}.cmp b{font-size:18px}
+.gap{margin-top:12px;font-weight:700}
+.scale{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:14px}
+.scale i{font-style:normal;font-size:11px;text-align:center;padding:16px 0 4px;border-radius:4px;background:rgba(255,255,255,.1);position:relative;color:#C5D2E3;white-space:nowrap;overflow:hidden}
+.scale i.me::before,.scale i.real::after{position:absolute;top:1px;font-size:10px;font-weight:800;left:0;right:0}
+.scale i.me::before{content:"나";color:#FFD27A}.scale i.real::after{content:"실제";color:#fff}
+.scale i.me.real::before{content:"나 = 실제";color:#FFD27A}.scale i.me.real::after{content:""}
+.scale i.real{background:#1B66C9;color:#fff}
+.list{margin:8px 0 0;padding-left:18px}.list li+li{margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;margin:0 6px 6px 0;border:1px solid var(--line)}
+.tag.hit{background:var(--ice);border-color:var(--blue);color:var(--blue)}
+.tag.miss{color:var(--mute);border-style:dashed}
+.tip{background:var(--ice);border-radius:8px;padding:14px;margin-top:14px}
+.tip h3{font-size:15px;color:var(--blue);margin-bottom:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat3>div{background:var(--bg);border-radius:8px;padding:12px 8px;text-align:center}
+.stat3 b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat3 span{font-size:12.5px;color:var(--mute)}
+textarea{width:100%;min-height:88px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+</style>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+const KEY='mock-simui-v3';
+const ENDPOINT=(window.SIMUI_ENDPOINT||'').trim();
+const SESSION=((new URLSearchParams(location.search).get('s'))||window.SIMUI_SESSION||'A').slice(0,20);
+let PID='';try{PID=localStorage.getItem('simui-pid')||'';if(!PID){PID=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('simui-pid',PID)}}catch(e){PID=Math.random().toString(36).slice(2,12)}
+// 익명 제출: 이름·연락처는 받지 않는다. 기기마다 임의 번호(PID)만 붙여 같은 사람의 재의결을 구분한다.
+async function send(payload){
+  if(!ENDPOINT)return false;
+  for(let t=0;t<3;t++){
+    try{const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(Object.assign({session:SESSION,pid:PID},payload))});
+      const j=await r.json();if(j&&j.ok)return true}catch(e){}
+    await new Promise(r=>setTimeout(r,1200*(t+1)));
+  }
+  return false;
+}
+function note(ok){const el=document.getElementById('sendNote');if(el)el.textContent=ok?'의결 내용이 집계에 반영됐습니다.':'집계 전송에 실패했습니다. 화면의 결과는 그대로 볼 수 있습니다.'}
+let S={view:'intro',i:0,ans:CASES.map(()=>({arts:[],lv:null,fac:[],done:false})),memo:''};
+if(ENDPOINT)document.getElementById('privacy').textContent='이름은 받지 않습니다. 고른 조항·제재 수위·고려 요소만 익명으로 모아 강의 화면에 전체 분포로 보여 줍니다.';
+const app=document.getElementById('app'),introHTML=document.getElementById('intro').outerHTML;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const li=a=>a.map(x=>`<li>${x}</li>`).join('');
+const doneCount=()=>S.ans.filter(a=>a.done).length;
+
+function dots(){
+  const d=document.getElementById('dots');
+  d.innerHTML=CASES.map((c,i)=>`<button type="button" class="dot ${S.ans[i].done?'done':''} ${S.view==='case'&&S.i===i?'cur':''}" data-go="${i}" aria-label="${i+1}번 사건">${i+1}</button>`).join('')
+   +`<button type="button" class="dot ${S.view==='sum'?'cur':''}" data-go="sum" aria-label="종합 결과" style="width:auto;padding:0 8px">종합</button>`;
+}
+function go(v,i){S.view=v;if(i!=null)S.i=i;save();render();window.scrollTo(0,0)}
+
+function caseView(){
+  const c=CASES[S.i],a=S.ans[S.i],n=S.i+1;
+  let h=`<section class="card case"><p class="eyebrow">사건 ${n} / ${CASES.length} · ${c.type}</p><h2>${c.title}</h2><p class="small">${c.meta}</p>
+  <figure class="shot">${SHOT[S.i]}<figcaption class="small">방송 장면을 교육용으로 재구성한 그림입니다. 실제 화면이 아닙니다.</figcaption></figure>
+  <div class="facts"><div class="fact"><h3>방송에서는</h3><ul>${li(c.said)}</ul></div>
+  <div class="fact real"><h3>실제로는</h3><ul>${li(c.real)}</ul></div>
+  <div class="fact"><h3>그 밖의 사정</h3><ul>${li(c.etc)}</ul></div></div>`;
+  if(!a.done){
+    h+=`<div class="q"><h3>① 어떤 조항이 문제 됩니까</h3><p class="small">여러 개 고를 수 있습니다.</p><div class="chips">`
+     +ARTORDER.map(k=>`<button type="button" class="chip" data-art="${k}" aria-pressed="${a.arts.includes(k)}">${ART[k][0]}<small>${ART[k][1]}</small></button>`).join('')+`</div></div>
+    <div class="q"><h3>② 제재 수위를 정해 주세요</h3><p class="small">하나만 고릅니다.</p><div class="levels">
+     <div class="grp"><span>위반 아님</span><div>${lvBtn(0,a)}</div></div>
+     <div class="grp"><span>행정지도</span><div>${lvBtn(1,a)}${lvBtn(2,a)}</div></div>
+     <div class="grp"><span>법정제재</span><div>${lvBtn(3,a)}${lvBtn(4,a)}${lvBtn(5,a)}${lvBtn(6,a)}</div></div></div></div>
+    <div class="q"><h3>③ 무엇을 고려했습니까</h3><p class="small">판단에 영향을 준 사정을 모두 고릅니다.</p><div class="chips">`
+     +Object.keys(FAC).map(k=>`<button type="button" class="chip" data-fac="${k}" aria-pressed="${a.fac.includes(k)}">${FAC[k]}</button>`).join('')+`</div></div>
+    <p style="margin-top:22px"><button type="button" class="btn" id="decide" ${a.lv==null?'disabled':''}>의결하고 실제 결과 보기</button></p>
+    <p class="small" id="hint" style="margin-top:8px">${a.lv==null?'제재 수위를 골라야 의결할 수 있습니다.':''}</p></section>`;
+  }else{
+    const d=a.lv-c.lv, gap=d===0?'실제 의결과 같은 수위입니다.':d>0?`실제보다 ${d}단계 엄격하게 판단했습니다.`:`실제보다 ${-d}단계 관대하게 판단했습니다.`;
+    const hitA=c.arts.filter(k=>a.arts.includes(k)),hitF=c.fac.filter(k=>a.fac.includes(k));
+    h+=`</section><section class="verdict" aria-live="polite"><p class="eyebrow">실제 의결</p><p class="big">${LV[c.lv].k}</p>
+    <div class="cmp"><div><span>내 의결</span><b>${LV[a.lv].k}</b></div><div><span>위원회 의결</span><b>${LV[c.lv].k}</b></div></div>
+    <div class="scale">${LV.map((l,i)=>`<i class="${i===a.lv?'me':''} ${i===c.lv?'real':''}">${l.k.replace('관계자 ','')}</i>`).join('')}</div>
+    <p class="gap">${gap}</p>${ENDPOINT?'<p class="small" id="sendNote" style="color:#C5D2E3;margin-top:6px">'+(a.sent?'의결 내용이 집계에 반영됐습니다.':'집계에 전송하는 중입니다.')+'</p>':''}</section>
+    <section class="card"><h3>적용된 조항</h3><p class="small" style="margin-bottom:8px">파란색은 내가 고른 것과 일치한 조항입니다.</p>
+    ${c.arts.map(k=>`<span class="tag ${a.arts.includes(k)?'hit':''}">${ART[k][0]} ${ART[k][1]}</span>`).join('')}
+    ${a.arts.filter(k=>!c.arts.includes(k)).map(k=>`<span class="tag miss">내 선택: ${ART[k][0]}</span>`).join('')}
+    <h3 style="margin-top:16px">위원회는 이렇게 봤습니다</h3><p style="margin-top:4px">${c.why}</p>
+    <h3 style="margin-top:16px">의결 사유에서 확인되는 사정</h3><p class="small" style="margin-bottom:8px">${c.fac.length}개 가운데 ${hitF.length}개를 함께 고려했습니다.</p>
+    ${c.fac.map(k=>`<span class="tag ${a.fac.includes(k)?'hit':''}">${FAC[k]}</span>`).join('')}
+    <div class="tip"><h3>MD 체크포인트</h3><ul class="list">${li(c.tips)}</ul></div></section>
+    <div class="row2"><button type="button" class="btn ghost" id="redo">다시 심의</button>
+    <button type="button" class="btn" id="next">${S.i<CASES.length-1?'다음 사건':'종합 결과 보기'}</button></div>`;
+  }
+  return h;
+}
+const lvBtn=(i,a)=>`<button type="button" class="lv ${LV[i].c}" data-lv="${i}" aria-pressed="${a.lv===i}">${LV[i].k}</button>`;
+
+function sumView(){
+  const n=doneCount();
+  if(!n)return `<section class="card"><h2>아직 의결한 사건이 없습니다</h2><p style="margin:8px 0 16px">사건을 하나 이상 의결하면 종합 결과가 나옵니다.</p><button type="button" class="btn" data-go="0">1번 사건으로 가기</button></section>`;
+  let same=0,hard=0,soft=0;
+  const rows=CASES.map((c,i)=>{const a=S.ans[i];if(!a.done)return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td colspan="3" class="small">미의결</td></tr>`;
+    const d=a.lv-c.lv;d===0?same++:d>0?hard++:soft++;
+    return `<tr><td class="n">${i+1}</td><td>${c.title}</td><td class="n">${LV[a.lv].k}</td><td class="n"><b>${LV[c.lv].k}</b></td><td class="n">${d===0?'일치':d>0?'엄격 +'+d:'관대 '+d}</td></tr>`}).join('');
+  const lean=hard>soft?'위원회보다 엄격하게 보는 편입니다. 사전심의에서는 안전한 방향이지만, 참작 사정이 어떻게 수위를 낮추는지도 살펴보세요.':soft>hard?'위원회보다 관대하게 보는 편입니다. 반복 강조, 알아보기 어려운 고지, 늦은 후속조치가 수위를 올린다는 점을 다시 확인해 보세요.':'위원회와 비슷한 눈높이입니다. 수위가 갈린 사건이 있다면 어떤 사정이 달랐는지 확인해 보세요.';
+  return `<section class="card"><p class="eyebrow">종합 결과</p><h2>내 의결 ${n}건, 실제와 비교하면</h2>
+  <div class="stat3"><div><b>${hard}</b><span>더 엄격</span></div><div><b>${same}</b><span>일치</span></div><div><b>${soft}</b><span>더 관대</span></div></div>
+  <p>${lean}</p><div class="tw" style="margin-top:14px"><table id="sumTable"><thead><tr><th>#</th><th>사건</th><th>내 의결</th><th>실제</th><th>차이</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="card"><h3>다섯 사건이 알려 주는 것</h3><ul class="list">
+   <li><b>사실 한 줄보다 방송 전체의 인상.</b> 일부 화면의 정확한 고지는 반복된 멘트·소품·영상을 뒤집지 못합니다.</li>
+   <li><b>고지는 했느냐가 아니라 보였느냐.</b> 자막의 크기·위치·시간, 멘트의 빈도까지 봅니다.</li>
+   <li><b>보여 주는 것은 파는 것 그대로.</b> 시현, 전후 비교, 실연은 판매상품과 실제 사용조건에 맞춥니다.</li>
+   <li><b>방송이 끝나도 심의는 끝나지 않습니다.</b> 자체 점검, 정정, 환불 속도가 수위를 바꿉니다.</li>
+   <li><b>한계를 한 번 말했다고 끝나지 않습니다.</b> 시험의 대상과 조건을 넘어서는 효능 설명이 반복되면 오인으로 봅니다.</li></ul></section>
+  <section class="card"><h3><label for="memo">내가 다음 방송 준비에서 바꿀 한 가지</label></h3><p class="small" style="margin:2px 0 8px">옆 사람과 나눠 보세요.${ENDPOINT?' 보내기를 누르면 이름 없이 강의 화면에 공유됩니다.':' 이 기기에만 저장됩니다.'}</p>
+   <textarea id="memo" maxlength="200" placeholder="예: 전후 비교 화면은 촬영 시점을 멘트로도 넣는다">${esc(S.memo)}</textarea>
+   ${ENDPOINT?'<p style="margin-top:10px"><button type="button" class="btn" id="memoSend">익명으로 보내기</button></p><p class="small" id="memoNote" style="margin-top:6px"></p>':''}</section>
+  <button type="button" class="btn ghost" id="reset">처음부터 다시 하기</button>`;
+}
+
+function render(){
+  dots();
+  if(S.view==='intro')app.innerHTML=introHTML;
+  else if(S.view==='sum')app.innerHTML=sumView();
+  else app.innerHTML=caseView();
+}
+function toggle(arr,k){const j=arr.indexOf(k);j<0?arr.push(k):arr.splice(j,1)}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const a=S.ans[S.i];
+  if(t.id==='startBtn')return go('case',0);
+  if(t.dataset.go!=null)return t.dataset.go==='sum'?go('sum'):go('case',+t.dataset.go);
+  if(t.dataset.art){const k=t.dataset.art;if(k==='none')a.arts=a.arts.includes('none')?[]:['none'];else{a.arts=a.arts.filter(x=>x!=='none');toggle(a.arts,k)}
+    document.querySelectorAll('[data-art]').forEach(b=>b.setAttribute('aria-pressed',a.arts.includes(b.dataset.art)));return save()}
+  if(t.dataset.fac){toggle(a.fac,t.dataset.fac);t.setAttribute('aria-pressed',a.fac.includes(t.dataset.fac));return save()}
+  if(t.dataset.lv){a.lv=+t.dataset.lv;document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===a.lv));
+    document.getElementById('decide').disabled=false;document.getElementById('hint').textContent='';return save()}
+  if(t.id==='decide'&&a.lv!=null){a.done=true;a.sent=false;save();render();
+    {const ci=S.i;send({action:'vote',case:ci+1,lv:a.lv,arts:a.arts,fac:a.fac}).then(ok=>{S.ans[ci].sent=ok;save();if(S.view==='case'&&S.i===ci)note(ok)})}document.querySelector('.verdict').scrollIntoView({block:'start'});window.scrollBy(0,-70);return}
+  if(t.id==='redo'){a.done=false;return go('case',S.i)}
+  if(t.id==='next')return S.i<CASES.length-1?go('case',S.i+1):go('sum');
+  if(t.id==='memoSend'){const m=S.memo.trim(),nt=document.getElementById('memoNote');if(!m){nt.textContent='내용을 적어 주세요.';return}
+    t.disabled=true;nt.textContent='보내는 중입니다.';send({action:'memo',memo:m.slice(0,200)}).then(ok=>{nt.textContent=ok?'보냈습니다.':'보내지 못했습니다. 다시 눌러 주세요.';t.disabled=false});return}
+  if(t.id==='reset'){S={view:'intro',i:0,ans:CASES.map(()=>({arts:[],lv:null,fac:[],done:false})),memo:''};return go('intro')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='memo'){S.memo=e.target.value;save()}});
+addEventListener('claude:export',e=>{try{e.detail.setRows('#sumTable',CASES.map((c,i)=>({'사건':c.title,'내 의결':S.ans[i].done?LV[S.ans[i].lv].k:'미의결','실제 의결':LV[c.lv].k})))}catch(_){}} );
+
+function start(d){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  const src=(d&&d.ans)?d:saved;
+  if(src&&Array.isArray(src.ans)&&src.ans.length===CASES.length)S=Object.assign(S,src);
+  render();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+</script>
+</body>
+</html>

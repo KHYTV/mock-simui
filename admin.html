@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>모의심의 관리자 콘솔</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 설계: 강의장 화면에 띄우는 콘솔. 위쪽은 진행자 조작, 아래쪽은 교육생이 함께 보는 집계. 참가자 페이지와 같은 남색 계열. */
+:root{--navy:#0B2C5C;--blue:#1B66C9;--ice:#E8F1FB;--bg:#F3F7FC;--card:#FFFFFF;--ink:#1A1A1A;--mute:#5C6470;--line:#C5D2E3;
+--ok:#1F7A4D;--guide:#B26A00;--legal:#B3261E;--okbg:#E4F3EA;--guidebg:#FBF0DC;--legalbg:#FBE6E4;
+--font:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55}
+h1,h2,h3{margin:0;line-height:1.3;text-wrap:balance}p{margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font-size:18px;font-weight:700;flex:1}
+.top .live{font-size:13px;color:#C5D2E3}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.ctl input[type=password],.ctl input[type=text]{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff;width:190px;font-size:15px}
+.ctl .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);padding-bottom:9px}
+.btn{border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;padding:9px 16px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.msg{font-size:14px;margin-top:10px;color:var(--mute)}.msg.bad{color:var(--legal)}.msg.good{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--navy);line-height:1.15}
+.stat span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;font-weight:600;font-size:15px;text-align:left}
+.tab small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.tab[aria-selected="true"] small{color:#C5D2E3}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--blue)}
+.head{display:flex;gap:16px;align-items:start;flex-wrap:wrap}.head>div{flex:1;min-width:280px}
+.head h2{font-size:28px;font-weight:800;margin:4px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.bars{display:grid;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:110px 1fr 86px;gap:10px;align-items:center;font-size:16px}
+.bar .nm{font-weight:700}.bar .tr{background:var(--bg);border-radius:6px;height:34px;overflow:hidden;position:relative}
+.bar .fl{height:100%;border-radius:6px;min-width:2px;transition:width .4s}
+.bar.ok .fl{background:var(--ok)}.bar.guide .fl{background:var(--guide)}.bar.legal .fl{background:var(--legal)}
+.bar .v{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}.bar .v small{font-weight:400;color:var(--mute)}
+.bar.real .nm::after{content:"실제 의결";display:inline-block;margin-left:8px;font-size:11px;background:var(--navy);color:#fff;border-radius:4px;padding:1px 6px;vertical-align:2px}
+.bar.real .tr{box-shadow:0 0 0 2px var(--navy)}
+.grp{font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.three>div{background:var(--bg);border-radius:8px;padding:10px;text-align:center}
+.three b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.three span{font-size:12.5px;color:var(--mute)}
+.rank{display:grid;gap:6px;margin-top:10px}
+.rk{display:grid;grid-template-columns:1fr 54px;gap:8px;align-items:center;font-size:14.5px;position:relative;padding:6px 10px;border-radius:6px;background:var(--bg);overflow:hidden}
+.rk i{position:absolute;left:0;top:0;bottom:0;background:var(--ice);z-index:0}
+.rk span,.rk b{position:relative;z-index:1}.rk b{text-align:right;font-variant-numeric:tabular-nums}
+.rk.hit{box-shadow:inset 0 0 0 2px var(--blue)}.rk.hit span::after{content:" · 실제 적용";color:var(--blue);font-weight:700;font-size:12px}
+.verdict{background:var(--navy);color:#fff;border-radius:10px;padding:18px 20px}
+.verdict .big{font-size:34px;font-weight:800;line-height:1.2;margin:2px 0 8px}.verdict .eyebrow{color:#9DB4CE}
+.verdict ul{margin:8px 0 0;padding-left:18px}.verdict li+li{margin-top:4px}
+.hide{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.memos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.memo{background:var(--ice);border-radius:8px;padding:12px 14px;font-size:16px}
+.qr{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.qr img{width:240px;height:240px;image-rendering:pixelated;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)}
+.qr code{font-size:18px;font-weight:700;word-break:break-all}
+.small{font-size:13px;color:var(--mute)}
+.demo{background:var(--guidebg);color:var(--guide);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="top"><h1>상품판매방송 모의심의 · 관리자 콘솔</h1><span class="live" id="live"></span></header>
+<main>
+  <section class="card" aria-label="조작">
+    <div class="ctl">
+      <label>관리자 비밀번호<input type="password" id="key" autocomplete="current-password" placeholder="Apps Script의 ADMIN_KEY"></label>
+      <label>회차 코드<input type="text" id="sess" maxlength="20"></label>
+      <button type="button" class="btn" id="load">집계 불러오기</button>
+      <label class="chk"><input type="checkbox" id="auto" checked> 5초마다 새로 고침</label>
+      <button type="button" class="btn ghost" id="qrBtn">참가자 QR 보기</button>
+      <button type="button" class="btn ghost" id="xlsx" disabled>엑셀 파일 내려받기</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </section>
+  <section class="card" id="qrBox" hidden>
+    <div class="qr"><img id="qrImg" alt="참가자 페이지 QR 코드"><div><p class="eyebrow">참가자 접속 주소</p><p><code id="qrUrl"></code></p>
+    <p class="small" style="margin-top:8px">휴대폰 카메라로 QR을 비추면 참가자 페이지가 열립니다. 회차 코드가 주소에 포함됩니다.</p></div></div>
+  </section>
+  <div class="stats" id="stats"></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="사건 선택"></nav>
+  <div id="view"></div>
+</main>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const ENDPOINT=(window.SIMUI_ENDPOINT||'').trim();
+  const Q=new URLSearchParams(location.search), DEMO=Q.get('demo')==='1';
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  let D={votes:[],memos:[],at:''}, tab=0, timer=null, busy=false;
+  let shown={};try{shown=JSON.parse(sessionStorage.getItem('simui-shown')||'{}')}catch(e){}
+  $('#sess').value=(Q.get('s')||window.SIMUI_SESSION||'A').slice(0,20);
+  const session=()=>$('#sess').value.trim().replace(/[^0-9A-Za-z가-힣_-]/g,'')||'A';
+  function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+(c||'')}
+
+  // 같은 참가자가 같은 사건을 다시 의결하면 마지막 의결만 집계한다.
+  function latest(){
+    const m=new Map();
+    D.votes.forEach(v=>{const c=+v[3];if(c>=1&&c<=CASES.length)m.set(v[2]+'|'+c,{pid:v[2],c:c-1,lv:+v[4],arts:String(v[5]||'').split(',').filter(Boolean),fac:String(v[6]||'').split(',').filter(Boolean)})});
+    return [...m.values()];
+  }
+  function demoData(){
+    let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const votes=[],memos=[];
+    for(let p=0;p<42;p++){const pid='demo'+p;
+      CASES.forEach((c,i)=>{if(rnd()<0.08*i)return;
+        let lv=Math.max(0,Math.min(6,c.lv+Math.round((rnd()+rnd()+rnd()-1.5)*2.2)));
+        const arts=ARTORDER.filter(k=>k!=='none'&&(c.arts.includes(k)?rnd()<0.7:rnd()<0.12));
+        const fac=Object.keys(FAC).filter(k=>c.fac.includes(k)?rnd()<0.65:rnd()<0.15);
+        votes.push(['','',pid,i+1,lv,arts.join(','),fac.join(',')])});
+    }
+    ['전후 비교 화면은 촬영 시점을 멘트로도 넣기','시현 소품은 판매상품 그대로 쓰기','동물시험 결과는 사람 효능처럼 말하지 않기','자막 크기와 노출 시간 먼저 점검','문제 발견 즉시 재송출 중단'].forEach((m,i)=>memos.push(['','','demo'+i,m]));
+    return {votes,memos,at:'시연용 가상 자료'};
+  }
+  async function load(silent){
+    if(DEMO){D=demoData();$('#xlsx').disabled=!window.XLSX;render();return}
+    if(!ENDPOINT){msg('config.js에 Apps Script 웹 앱 주소(SIMUI_ENDPOINT)가 아직 없습니다. 주소를 넣으면 집계가 나옵니다. 화면 구성은 주소 뒤에 ?demo=1 을 붙여 미리 볼 수 있습니다.','bad');render();return}
+    const key=$('#key').value;if(!key){if(!silent)msg('관리자 비밀번호를 입력해 주세요.','bad');return}
+    if(busy)return;busy=true;if(!silent)msg('불러오는 중입니다.');
+    try{
+      const r=await fetch(ENDPOINT+'?action=list&session='+encodeURIComponent(session())+'&key='+encodeURIComponent(key));
+      const j=await r.json();if(!j.ok)throw new Error(j.error||'error');
+      D={votes:j.votes||[],memos:j.memos||[],at:j.at||''};
+      msg('회차 '+session()+' · '+D.at+' 기준','good');$('#xlsx').disabled=!window.XLSX;render();
+    }catch(e){
+      msg(String(e.message)==='unauthorized'?'비밀번호가 맞지 않습니다.':'불러오지 못했습니다. 웹 앱 주소와 배포 설정(액세스: 모든 사용자)을 확인하세요.','bad');
+    }finally{busy=false}
+  }
+  function schedule(){clearInterval(timer);if($('#auto').checked&&!DEMO)timer=setInterval(()=>{if($('#key').value&&document.visibilityState==='visible')load(true)},5000)}
+
+  function render(){
+    const L=latest(), people=new Set(L.map(v=>v.pid)).size;
+    const per=CASES.map((c,i)=>L.filter(v=>v.c===i));
+    $('#live').textContent=DEMO?'시연 모드':(D.at?('마지막 집계 '+D.at):'');
+    $('#stats').innerHTML=(DEMO?'<div class="demo" style="grid-column:1/-1">시연용 가상 자료입니다. 실제 집계가 아닙니다.</div>':'')
+      +`<div class="stat"><b>${people}</b><span>참가자</span></div><div class="stat"><b>${L.length}</b><span>의결 수</span></div>`
+      +CASES.map((c,i)=>`<div class="stat"><b>${per[i].length}</b><span>사건 ${i+1} 의결</span></div>`).join('')
+      +`<div class="stat"><b>${D.memos.length}</b><span>한마디</span></div>`;
+    $('#tabs').innerHTML=CASES.map((c,i)=>`<button type="button" class="tab" role="tab" data-tab="${i}" aria-selected="${tab===i}">사건 ${i+1}<small>${esc(c.title)}</small></button>`).join('')
+      +`<button type="button" class="tab" role="tab" data-tab="sum" aria-selected="${tab==='sum'}">종합<small>사건별 비교</small></button>`
+      +`<button type="button" class="tab" role="tab" data-tab="memo" aria-selected="${tab==='memo'}">한마디<small>바꿀 한 가지</small></button>`;
+    $('#view').innerHTML=tab==='sum'?sumView(per):tab==='memo'?memoView():caseView(tab,per[tab]);
+  }
+  function caseView(i,V){
+    const c=CASES[i],n=V.length,open=!!shown[i];
+    const cnt=LV.map((l,k)=>V.filter(v=>v.lv===k).length),mx=Math.max(1,...cnt);
+    const bar=k=>`<div class="bar ${LV[k].c} ${open&&k===c.lv?'real':''}"><span class="nm">${LV[k].k}</span><span class="tr"><span class="fl" style="display:block;width:${cnt[k]/mx*100}%"></span></span><span class="v">${cnt[k]}명 <small>${pct(cnt[k],n)}%</small></span></div>`;
+    const hard=V.filter(v=>v.lv>c.lv).length,same=V.filter(v=>v.lv===c.lv).length,soft=V.filter(v=>v.lv<c.lv).length;
+    const rank=(keys,get,label,real)=>keys.map(k=>[k,V.filter(v=>get(v).includes(k)).length]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0||(open&&real.includes(x[0]))).slice(0,7)
+      .map(([k,m])=>`<div class="rk ${open&&real.includes(k)?'hit':''}"><i style="width:${pct(m,n)}%"></i><span>${esc(label(k))}</span><b>${pct(m,n)}%</b></div>`).join('')||'<p class="small">아직 의결이 없습니다.</p>';
+    return `<section class="card"><div class="head"><div><p class="eyebrow">사건 ${i+1} / ${CASES.length} · ${esc(c.type)}</p><h2>${esc(c.title)}</h2><p class="small">${esc(c.meta.split(' · ').slice(0,2).join(' · '))} · 의결 ${n}명</p></div>
+      <button type="button" class="btn ${open?'ghost':''}" id="reveal">${open?'실제 의결 가리기':'실제 의결 공개'}</button></div></section>
+    <div class="cols"><section class="card"><h3>교육생의 제재 수위</h3>
+      <div class="bars"><p class="grp">위반 아님</p>${bar(0)}<p class="grp">행정지도</p>${bar(1)}${bar(2)}<p class="grp">법정제재</p>${bar(3)}${bar(4)}${bar(5)}${bar(6)}</div>
+      ${open?`<div class="three"><div><b>${pct(hard,n)}%</b><span>실제보다 엄격</span></div><div><b>${pct(same,n)}%</b><span>실제와 일치</span></div><div><b>${pct(soft,n)}%</b><span>실제보다 관대</span></div></div>`:''}</section>
+    <div style="display:grid;gap:16px;align-content:start">
+      ${open?`<section class="verdict"><p class="eyebrow">실제 의결</p><p class="big">${LV[c.lv].k}</p><p>${c.why}</p><p class="eyebrow" style="margin-top:14px">MD 체크포인트</p><ul>${c.tips.map(t=>`<li>${t}</li>`).join('')}</ul></section>`
+            :`<div class="hide">실제 의결은 가려져 있습니다.<br>교육생 의결이 모이면 '실제 의결 공개'를 누르세요.</div>`}
+      <section class="card"><h3>많이 고른 조항</h3><div class="rank">${rank(ARTORDER,v=>v.arts,k=>ART[k][0]+' '+ART[k][1],c.arts)}</div></section>
+      <section class="card"><h3>많이 고른 고려 요소</h3><div class="rank">${rank(Object.keys(FAC),v=>v.fac,k=>FAC[k],c.fac)}</div></section>
+    </div></div>`;
+  }
+  function sumView(per){
+    const rows=CASES.map((c,i)=>{const V=per[i],n=V.length;if(!n)return `<tr><td class="n">${i+1}</td><td>${esc(c.title)}</td><td colspan="5" class="small">의결 없음</td></tr>`;
+      const cnt=LV.map((l,k)=>V.filter(v=>v.lv===k).length),top=cnt.indexOf(Math.max(...cnt)),open=!!shown[i];
+      const avg=(V.reduce((s,v)=>s+v.lv-c.lv,0)/n);
+      return `<tr><td class="n">${i+1}</td><td>${esc(c.title)}</td><td class="n">${n}</td><td class="n">${LV[top].k} (${pct(cnt[top],n)}%)</td>
+        <td class="n"><b>${open?LV[c.lv].k:'미공개'}</b></td><td class="n">${open?pct(cnt[c.lv],n)+'%':'-'}</td><td class="n">${open?(avg>0?'엄격 +':avg<0?'관대 ':'')+avg.toFixed(1)+'단계':'-'}</td></tr>`}).join('');
+    return `<section class="card"><p class="eyebrow">종합</p><h2 style="font-size:24px;margin:4px 0 12px">사건별 교육생 의결과 실제 의결</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>사건</th><th>의결 수</th><th>가장 많이 고른 수위</th><th>실제 의결</th><th>실제와 일치</th><th>평균 차이</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small" style="margin-top:10px">실제 의결은 각 사건 화면에서 공개한 사건만 표시됩니다. 평균 차이는 교육생 수위에서 실제 수위를 뺀 값(7단계 기준)의 평균입니다.</p></section>`;
+  }
+  function memoView(){
+    return `<section class="card"><p class="eyebrow">한마디</p><h2 style="font-size:24px;margin:4px 0 0">다음 방송 준비에서 바꿀 한 가지</h2>
+      ${D.memos.length?`<div class="memos">${D.memos.slice().reverse().map(m=>`<div class="memo">${esc(m[3])}</div>`).join('')}</div>`:'<p class="small" style="margin-top:10px">아직 도착한 한마디가 없습니다.</p>'}</section>`;
+  }
+  function showQR(){
+    const box=$('#qrBox');if(!box.hidden){box.hidden=true;return}
+    const url=location.href.replace(/admin\.html.*$/,'')+'?s='+encodeURIComponent(session());
+    $('#qrUrl').textContent=url;
+    if(window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();$('#qrImg').src=q.createDataURL(8,0)}
+    else $('#qrImg').alt='QR 도구를 불러오지 못했습니다. 주소를 직접 안내해 주세요.';
+    box.hidden=false;
+  }
+  function download(){
+    if(!window.XLSX)return;
+    const L=latest();
+    const a=L.map(v=>({'참가자':v.pid,'사건':v.c+1,'사건명':CASES[v.c].title,'교육생 수위':LV[v.lv].k,'실제 수위':LV[CASES[v.c].lv].k,'차이(단계)':v.lv-CASES[v.c].lv,
+      '고른 조항':v.arts.map(k=>ART[k]?ART[k][0]:k).join(', '),'고른 고려 요소':v.fac.map(k=>FAC[k]||k).join(' / ')}));
+    const b=D.memos.map(m=>({'시각':m[0],'참가자':m[2],'한마디':m[3]}));
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a),'의결');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(b),'한마디');
+    const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    XLSX.writeFile(wb,`모의심의_집계_${session()}_${ymd}.xlsx`);
+  }
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.tab!=null){tab=isNaN(+t.dataset.tab)?t.dataset.tab:+t.dataset.tab;return render()}
+    if(t.id==='reveal'){shown[tab]=!shown[tab];try{sessionStorage.setItem('simui-shown',JSON.stringify(shown))}catch(x){}return render()}
+    if(t.id==='load')return load(false);
+    if(t.id==='qrBtn')return showQR();
+    if(t.id==='xlsx')return download();
+  });
+  $('#key').addEventListener('keydown',e=>{if(e.key==='Enter')load(false)});
+  $('#auto').addEventListener('change',schedule);
+  $('#sess').addEventListener('change',()=>{$('#qrBox').hidden=true;load(true)});
+  schedule();load(true);
+})();
+</script>
+</body>
+</html>
