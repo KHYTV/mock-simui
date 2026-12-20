@@ -71,6 +71,17 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
 .qr{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.qr img{width:240px;height:240px;image-rendering:pixelated;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)}
 .qr code{font-size:18px;font-weight:700;word-break:break-all}
 .small{font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-top:12px}
+.kpi{background:var(--bg);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{font-size:12.5px;color:var(--mute)}.kpi small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.kpi.hl{background:var(--navy);color:#fff}.kpi.hl span,.kpi.hl small{color:#C5D2E3}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.badge.shared{background:var(--okbg);color:var(--ok)}.badge.miss{background:var(--legalbg);color:var(--legal)}.badge.spread{background:var(--guidebg);color:var(--guide)}
+.quad{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;margin-top:10px;font-size:13px;align-items:stretch}
+.quad>div{background:var(--bg);border-radius:6px;padding:8px;text-align:center}.quad .h{background:none;color:var(--mute);font-weight:700;padding:4px}
+.quad b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.defs td:first-child{white-space:nowrap;font-weight:700}
 .demo{background:var(--guidebg);color:var(--guide);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
 </style>
 </head>
@@ -99,6 +110,7 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
 
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="metrics.js"></script>
 <script src="qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -108,6 +120,13 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
   const Q=new URLSearchParams(location.search), DEMO=Q.get('demo')==='1';
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const MX=window.SIMUI_METRICS;
+  const P=x=>x==null?'-':Math.round(x*100)+'%';
+  const F=(x,d)=>x==null?'-':(+x).toFixed(d==null?2:d);
+  const S=x=>x==null?'-':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2);
+  const pv=x=>x==null?'-':x<0.001?'< 0.001':x.toFixed(3);
+  const lvName=x=>{const r=Math.round(x);return LV[Math.max(0,Math.min(6,r))].k};
+  function mfor(i,V){return MX.caseMetrics(V,CASES[i])}
   let D={votes:[],memos:[],at:''}, tab=0, timer=null, busy=false;
   let shown={};try{shown=JSON.parse(sessionStorage.getItem('simui-shown')||'{}')}catch(e){}
   $('#sess').value=(Q.get('s')||window.SIMUI_SESSION||'A').slice(0,20);
@@ -159,8 +178,9 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
       +`<div class="stat"><b>${D.memos.length}</b><span>한마디</span></div>`;
     $('#tabs').innerHTML=CASES.map((c,i)=>`<button type="button" class="tab" role="tab" data-tab="${i}" aria-selected="${tab===i}">사건 ${i+1}<small>${esc(c.title)}</small></button>`).join('')
       +`<button type="button" class="tab" role="tab" data-tab="sum" aria-selected="${tab==='sum'}">종합<small>사건별 비교</small></button>`
+      +`<button type="button" class="tab" role="tab" data-tab="idx" aria-selected="${tab==='idx'}">지표<small>분포·불일치 정량화</small></button>`
       +`<button type="button" class="tab" role="tab" data-tab="memo" aria-selected="${tab==='memo'}">한마디<small>바꿀 한 가지</small></button>`;
-    $('#view').innerHTML=tab==='sum'?sumView(per):tab==='memo'?memoView():caseView(tab,per[tab]);
+    $('#view').innerHTML=tab==='sum'?sumView(per):tab==='memo'?memoView():tab==='idx'?idxView(per):caseView(tab,per[tab]);
   }
   function caseView(i,V){
     const c=CASES[i],n=V.length,open=!!shown[i];
@@ -173,13 +193,76 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
       <button type="button" class="btn ${open?'ghost':''}" id="reveal">${open?'실제 의결 가리기':'실제 의결 공개'}</button></div></section>
     <div class="cols"><section class="card"><h3>교육생의 제재 수위</h3>
       <div class="bars"><p class="grp">위반 아님</p>${bar(0)}<p class="grp">행정지도</p>${bar(1)}${bar(2)}<p class="grp">법정제재</p>${bar(3)}${bar(4)}${bar(5)}${bar(6)}</div>
-      ${open?`<div class="three"><div><b>${pct(hard,n)}%</b><span>실제보다 엄격</span></div><div><b>${pct(same,n)}%</b><span>실제와 일치</span></div><div><b>${pct(soft,n)}%</b><span>실제보다 관대</span></div></div>`:''}</section>
+      ${open?`<div class="three"><div><b>${pct(hard,n)}%</b><span>실제보다 엄격</span></div><div><b>${pct(same,n)}%</b><span>실제와 일치</span></div><div><b>${pct(soft,n)}%</b><span>실제보다 관대</span></div></div>`:''}
+      ${n?caseKpis(i,V,open):''}</section>
     <div style="display:grid;gap:16px;align-content:start">
       ${open?`<section class="verdict"><p class="eyebrow">실제 의결</p><p class="big">${LV[c.lv].k}</p><p>${c.why}</p><p class="eyebrow" style="margin-top:14px">MD 체크포인트</p><ul>${c.tips.map(t=>`<li>${t}</li>`).join('')}</ul></section>`
             :`<div class="hide">실제 의결은 가려져 있습니다.<br>교육생 의결이 모이면 '실제 의결 공개'를 누르세요.</div>`}
       <section class="card"><h3>많이 고른 조항</h3><div class="rank">${rank(ARTORDER,v=>v.arts,k=>ART[k][0]+' '+ART[k][1],c.arts)}</div></section>
       <section class="card"><h3>많이 고른 고려 요소</h3><div class="rank">${rank(Object.keys(FAC),v=>v.fac,k=>FAC[k],c.fac)}</div></section>
     </div></div>`;
+  }
+  function caseKpis(i,V,open){
+    const m=mfor(i,V),d=m.dist;
+    let h=`<h3 style="margin-top:18px">분포 지표</h3><div class="kpis">
+      <div class="kpi"><span>평균 수위</span><b>${F(d.mean)}</b><small>${lvName(d.mean)} 부근 · 표준편차 ${F(d.sd)}</small></div>
+      <div class="kpi"><span>합의도</span><b>${F(d.consensus)}</b><small>1 전원 같은 단계 · 0 양끝 양분</small></div>
+      <div class="kpi"><span>서열 분산도</span><b>${F(d.leik)}</b><small>0 전원 같은 단계 · 1 양끝 양분</small></div>
+      <div class="kpi"><span>양끝 응답</span><b>${P(d.ends)}</b><small>문제없음 또는 과징금</small></div>
+      <div class="kpi"><span>구간 분포</span><b style="font-size:17px">${d.groupShare.map(P).join(' · ')}</b><small>위반 아님 · 행정지도 · 법정제재</small></div></div>`;
+    if(!open)return h+`<p class="small" style="margin-top:8px">실제 의결과 비교하는 지표는 '실제 의결 공개' 뒤에 나옵니다.</p>`;
+    const t=m.type;
+    h+=`<h3 style="margin-top:18px">실제 의결과의 불일치 <span class="badge ${t.key}">${t.label}</span></h3><p class="small">${t.note}</p><div class="kpis">
+      <div class="kpi hl"><span>불일치 지수</span><b>${F(m.gap)}</b><small>평균 절대 편차 ${F(m.mad)}단계 ÷ 6</small></div>
+      <div class="kpi"><span>정확 일치율</span><b>${P(m.exact)}</b><small>근접(±1) ${P(m.near)}</small></div>
+      <div class="kpi"><span>구간 일치율</span><b>${P(m.groupMatch)}</b><small>위반 아님·행정지도·법정제재</small></div>
+      <div class="kpi"><span>평균 편차</span><b>${S(m.bias)}</b><small>+ 엄격 · − 관대 (단계)</small></div>
+      <div class="kpi"><span>극단 이탈률</span><b>${P(m.far)}</b><small>실제에서 ${MX.CUT.farSteps}단계 이상</small></div>
+      <div class="kpi"><span>실제 의결 위치</span><b>${F(m.percentile)}</b><small>0.5 미만이면 교육생이 더 엄격</small></div>
+      <div class="kpi"><span>부호 검정 p</span><b>${pv(m.signP)}</b><small>엄격 ${P(m.strict)} 대 관대 ${P(m.lenient)}</small></div>
+      <div class="kpi"><span>조항 자카드</span><b>${F(m.artJaccard)}</b><small>${Object.keys(m.artRecall).map(k=>ART[k][0]+' '+P(m.artRecall[k])).join(' · ')}</small></div>
+      <div class="kpi"><span>고려 요소 자카드</span><b>${F(m.facJaccard)}</b><small>과잉 조항 평균 ${F(m.artExtra)}개</small></div></div>
+      <div class="quad"><div class="h"></div><div class="h">조항 일치</div><div class="h">조항 불일치</div>
+      <div class="h" style="text-align:right">수위 근접</div><div><b>${P(m.quadrant[0])}</b>결론·근거 일치</div><div><b>${P(m.quadrant[1])}</b>결론만 일치</div>
+      <div class="h" style="text-align:right">수위 이탈</div><div><b>${P(m.quadrant[2])}</b>근거만 일치</div><div><b>${P(m.quadrant[3])}</b>둘 다 불일치</div></div>`;
+    return h;
+  }
+  function idxView(per){
+    const rows=CASES.map((c,i)=>({i,c,votes:per[i],actual:c,m:per[i].length?mfor(i,per[i]):null,open:!!shown[i]}));
+    const op=rows.filter(r=>r.open&&r.m), allOpen=CASES.every((c,i)=>shown[i]);
+    const o=MX.overall(op);
+    const W=520,H=300,pl=48,pr=16,pt=16,pb=40,X=v=>pl+v*(W-pl-pr),Y=v=>pt+(1-Math.min(1,v/0.5))*(H-pt-pb);
+    const pts=op.map(r=>`<g><circle cx="${X(r.m.dist.consensus)}" cy="${Y(r.m.gap)}" r="9" fill="${r.m.type.key==='shared'?'#1F7A4D':r.m.type.key==='miss'?'#B3261E':'#B26A00'}"/><text x="${X(r.m.dist.consensus)}" y="${Y(r.m.gap)+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${r.i+1}</text></g>`).join('');
+    const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto" role="img" aria-label="사건별 합의도와 불일치 지수">
+      <rect x="${X(0)}" y="${pt}" width="${X(MX.CUT.consensusLow)-X(0)}" height="${H-pt-pb}" fill="#FBF0DC"/>
+      <rect x="${X(MX.CUT.consensusLow)}" y="${Y(MX.CUT.gapSmall)}" width="${X(1)-X(MX.CUT.consensusLow)}" height="${Y(0)-Y(MX.CUT.gapSmall)}" fill="#E4F3EA"/>
+      <rect x="${X(MX.CUT.consensusLow)}" y="${pt}" width="${X(1)-X(MX.CUT.consensusLow)}" height="${Y(MX.CUT.gapSmall)-pt}" fill="#FBE6E4"/>
+      <text x="${X(0.02)}" y="${pt+16}" font-size="12" fill="#B26A00" font-weight="700">판단 분산</text>
+      <text x="${X(0.98)}" y="${pt+16}" font-size="12" fill="#B3261E" font-weight="700" text-anchor="end">집단적 오인</text>
+      <text x="${X(0.98)}" y="${Y(0)-8}" font-size="12" fill="#1F7A4D" font-weight="700" text-anchor="end">기준 공유</text>
+      ${[0,0.25,0.5,0.75,1].map(v=>`<text x="${X(v)}" y="${H-pb+16}" font-size="11" fill="#5C6470" text-anchor="middle">${v}</text>`).join('')}
+      ${[0,0.1,0.2,0.3,0.4,0.5].map(v=>`<text x="${pl-6}" y="${Y(v)+4}" font-size="11" fill="#5C6470" text-anchor="end">${v.toFixed(1)}</text>`).join('')}
+      <text x="${(pl+W-pr)/2}" y="${H-6}" font-size="12" fill="#1A1A1A" text-anchor="middle">합의도 (교육생끼리 얼마나 모였나)</text>
+      <text x="12" y="${(pt+H-pb)/2}" font-size="12" fill="#1A1A1A" text-anchor="middle" transform="rotate(-90 12 ${(pt+H-pb)/2})">불일치 지수</text>
+      ${pts}</svg>`;
+    const tr=op.map(r=>{const m=r.m,d=m.dist;return `<tr><td class="n">${r.i+1}</td><td>${esc(r.c.title)}</td><td class="n">${m.n}</td><td class="n">${LV[r.c.lv].k}</td><td class="n">${F(d.mean)}</td>
+      <td class="n">${P(m.exact)}</td><td class="n">${P(m.near)}</td><td class="n">${P(m.groupMatch)}</td><td class="n">${S(m.bias)}</td><td class="n"><b>${F(m.gap)}</b></td><td class="n">${P(m.far)}</td>
+      <td class="n">${F(d.consensus)}</td><td class="n">${F(d.leik)}</td><td class="n">${F(m.artJaccard)}</td><td class="n">${pv(m.signP)}</td><td><span class="badge ${m.type.key}">${m.type.label}</span></td></tr>`}).join('');
+    const two=(name,x,fmt)=>`<tr><td>${name}</td><td class="n">${fmt(x.byVote)}</td><td class="n">${fmt(x.byCase)}</td></tr>`;
+    return `<section class="card"><div class="head"><div><p class="eyebrow">지표</p><h2 style="font-size:24px;margin:4px 0">교육생 판단과 실제 의결의 거리</h2>
+      <p class="small">실제 의결을 공개한 사건 ${op.length}건만 계산합니다. 같은 참가자가 다시 의결하면 마지막 의결만 셉니다.</p></div>
+      ${allOpen?'':'<button type="button" class="btn" id="revealAll">모든 사건 실제 의결 공개</button>'}</div></section>
+    ${o?`<div class="cols"><section class="card"><h3>종합</h3><p class="small" style="margin-top:4px">분모를 어떻게 잡느냐에 따라 값이 달라지는 지표는 두 가지를 함께 보입니다.</p>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>지표</th><th>의결 기준<br>(모든 의결을 한데 모음)</th><th>사건 평균<br>(사건마다 같은 비중)</th></tr></thead><tbody>
+      ${two('정확 일치율',o.exact,P)}${two('근접 일치율(±1)',o.near,P)}${two('구간 일치율',o.groupMatch,P)}${two('평균 편차(+엄격)',o.bias,S)}${two('평균 절대 편차(단계)',o.mad,F)}${two('불일치 지수',o.gap,F)}${two('극단 이탈률',o.far,P)}
+      <tr><td>합의도</td><td class="n">-</td><td class="n">${F(o.consensus.byCase)}</td></tr><tr><td>조항 자카드</td><td class="n">-</td><td class="n">${F(o.artJaccard.byCase)}</td></tr></tbody></table></div>
+      <p class="small" style="margin-top:8px">전체 부호 검정: 엄격 ${P(o.strict)} 대 관대 ${P(o.lenient)}, p = ${pv(o.signP)} (의결 ${o.votes}건, 같은 참가자의 여러 사건 의결을 독립으로 가정)</p></section>
+      <section class="card"><h3>사건 지도</h3><p class="small" style="margin-top:4px">가로 합의도 ${MX.CUT.consensusLow} 미만은 판단 분산, 그 밖에 불일치 지수 ${MX.CUT.gapSmall} 이하는 기준 공유, 초과는 집단적 오인.</p>${svg}</section></div>
+    <section class="card"><h3>사건별 지표</h3><div style="overflow-x:auto"><table style="margin-top:10px;font-size:14px"><thead><tr><th>#</th><th>사건</th><th>의결</th><th>실제</th><th>평균</th><th>정확</th><th>±1</th><th>구간</th><th>편차</th><th>불일치</th><th>극단 이탈</th><th>합의도</th><th>분산도</th><th>조항 J</th><th>부호 p</th><th>유형</th></tr></thead><tbody>${tr}</tbody></table></div></section>`
+    :'<div class="hide">실제 의결을 공개한 사건에 의결이 모이면 지표가 나옵니다.</div>'}
+    <section class="card"><h3>지표 정의</h3><div style="overflow-x:auto"><table class="defs" style="margin-top:10px;font-size:14px"><thead><tr><th>지표</th><th>정의</th><th>분모·단위</th></tr></thead><tbody>
+      ${MX.DEFS.map(d=>`<tr><td>${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small" style="margin-top:8px">7단계를 같은 간격으로 보는 지표(평균·편차·불일치 지수·합의도·분산도)와 단계 간격을 가정하지 않는 지표(정확·근접·구간 일치율, 극단 이탈률)를 함께 보세요. 의결자가 적은 사건(약 10명 미만)은 지표가 크게 흔들립니다.</p></section>`;
   }
   function sumView(per){
     const rows=CASES.map((c,i)=>{const V=per[i],n=V.length;if(!n)return `<tr><td class="n">${i+1}</td><td>${esc(c.title)}</td><td colspan="5" class="small">의결 없음</td></tr>`;
@@ -209,14 +292,23 @@ th{font-size:12px;color:var(--mute);font-weight:700}td.n{font-variant-numeric:ta
     const a=L.map(v=>({'참가자':v.pid,'사건':v.c+1,'사건명':CASES[v.c].title,'교육생 수위':LV[v.lv].k,'실제 수위':LV[CASES[v.c].lv].k,'차이(단계)':v.lv-CASES[v.c].lv,
       '고른 조항':v.arts.map(k=>ART[k]?ART[k][0]:k).join(', '),'고른 고려 요소':v.fac.map(k=>FAC[k]||k).join(' / ')}));
     const b=D.memos.map(m=>({'시각':m[0],'참가자':m[2],'한마디':m[3]}));
+    const r3=x=>MX.round(x,3);
+    const c=CASES.map((cs,i)=>{const V=L.filter(v=>v.c===i);if(!V.length)return {'사건':i+1,'사건명':cs.title,'의결 수':0};const m=mfor(i,V),d=m.dist;
+      return {'사건':i+1,'사건명':cs.title,'의결 수':m.n,'실제 수위':LV[cs.lv].k,'평균 수위':r3(d.mean),'표준편차':r3(d.sd),'중앙값':d.median,'정확 일치율':r3(m.exact),'근접 일치율(±1)':r3(m.near),'구간 일치율':r3(m.groupMatch),
+        '평균 편차(+엄격)':r3(m.bias),'평균 절대 편차':r3(m.mad),'불일치 지수':r3(m.gap),'극단 이탈률':r3(m.far),'실제 의결 위치':r3(m.percentile),'부호 검정 p':r3(m.signP),
+        '합의도':r3(d.consensus),'서열 분산도':r3(d.leik),'양끝 응답 비율':r3(d.ends),'조항 자카드':r3(m.artJaccard),'고려 요소 자카드':r3(m.facJaccard),
+        '결론·근거 일치':r3(m.quadrant[0]),'결론만 일치':r3(m.quadrant[1]),'근거만 일치':r3(m.quadrant[2]),'둘 다 불일치':r3(m.quadrant[3]),'사건 유형':m.type.label}});
+    const dd=MX.DEFS.map(x=>({'지표':x[0],'정의':x[1],'분모·단위':x[2]}));
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a),'의결');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(b),'한마디');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(c),'사건별 지표');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(dd),'지표 정의');
     const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
     XLSX.writeFile(wb,`모의심의_집계_${session()}_${ymd}.xlsx`);
   }
   document.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.dataset.tab!=null){tab=isNaN(+t.dataset.tab)?t.dataset.tab:+t.dataset.tab;return render()}
+    if(t.id==='revealAll'){CASES.forEach((c,i)=>shown[i]=true);try{sessionStorage.setItem('simui-shown',JSON.stringify(shown))}catch(x){}return render()}
     if(t.id==='reveal'){shown[tab]=!shown[tab];try{sessionStorage.setItem('simui-shown',JSON.stringify(shown))}catch(x){}return render()}
     if(t.id==='load')return load(false);
     if(t.id==='qrBtn')return showQR();
